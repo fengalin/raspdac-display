@@ -16,7 +16,7 @@ use tokio::time;
 use tracing::{debug, info, warn};
 
 use crate::charge_system::{
-    AppliedChargingPlan, Bms, ChargeStatus, ChargeSystemConnectionState,
+    AppliedChargingPlan, Bms, ChargeStatus, ChargeSystemConnectionState, ChargingPlan,
     Notification as ChargeSystemNotification,
 };
 use crate::{PlaybackState, PlayerData, PlayerNotification};
@@ -520,30 +520,37 @@ impl Display {
                 }
 
                 if self.update_line2 {
-                    if let Some(rem) = self
-                        .charge_system
-                        .plan
-                        .remaining(Utc::now(), &self.charge_system.bms)
-                    {
-                        let seconds = rem.duration.num_seconds();
-                        let minutes = seconds / 60;
-                        let secs = seconds % 60;
-                        self.oled
-                            .write_line(
-                                LineNb::Two,
-                                format!("{minutes:02}:{secs:02} prévues").chars(),
-                            )
-                            .await;
+                    if self.charge_system.plan.display_duration() {
+                        if let Some(rem) = self
+                            .charge_system
+                            .plan
+                            .remaining(Utc::now(), &self.charge_system.bms)
+                        {
+                            let seconds = rem.duration.num_seconds();
+                            let minutes = seconds / 60;
+                            let secs = seconds % 60;
+                            self.oled
+                                .write_line(
+                                    LineNb::Two,
+                                    format!("{minutes:02}:{secs:02} prévues").chars(),
+                                )
+                                .await;
 
-                        if seconds == 0 {
+                            if seconds == 0 {
+                                self.disable_tick();
+                            }
+                        } else {
                             self.disable_tick();
-                        }
+                            self.oled
+                                .write_line(LineNb::Two, "durée inconnue".chars())
+                                .await;
+                        };
                     } else {
                         self.disable_tick();
                         self.oled
-                            .write_line(LineNb::Two, "durée inconnue".to_string().chars())
+                            .write_line(LineNb::Two, self.charge_system.plan.name().chars())
                             .await;
-                    };
+                    }
                 }
             }
             other => {
@@ -827,6 +834,29 @@ impl ChargeSystemConnectionStateExt for ChargeSystemConnectionState {
             ChargeSystemConnectionState::Error
                 | ChargeSystemConnectionState::MissedHeartbeat
                 | ChargeSystemConnectionState::ServerDisconnected
+        )
+    }
+}
+
+trait AppliedChargingPlanExt {
+    fn name(&self) -> &'static str;
+    fn display_duration(&self) -> bool;
+}
+
+impl AppliedChargingPlanExt for AppliedChargingPlan {
+    fn name(&self) -> &'static str {
+        use ChargingPlan::*;
+        match &self.plan {
+            Blocking => "charge bloquée",
+            Unlimited => "non limitée",
+            Deadline { .. } => "de... à...",
+            Asap { .. } => "jusqu'à...",
+        }
+    }
+    fn display_duration(&self) -> bool {
+        matches!(
+            self.plan,
+            ChargingPlan::Deadline { .. } | ChargingPlan::Asap { .. }
         )
     }
 }
