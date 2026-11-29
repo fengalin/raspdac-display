@@ -11,7 +11,7 @@ use std::time::Duration;
 
 use raspdac_display::charge_system::{
     AppliedChargingPlan, Bms, ChargeStatus, ChargeSystemConnectionState, ChargingPlan,
-    Notification, UNIX_SOCKET_PATH, bms, plan_model::ChargingPeriod,
+    Notification, UNIX_SOCKET_PATH, bms, plan::ChargingPeriod,
 };
 
 async fn run(listener: UnixListener, mut msgs: Option<VecDeque<Notification>>) -> io::Result<()> {

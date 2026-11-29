@@ -130,7 +130,7 @@ dependencies = [
 [[package]]
 name = "charge-system-common-model"
 version = "0.1.0"
-source = "git+https://github.com/fengalin/ocpp-server?branch=webserver-wasm#4bd6084809d48cb71c7d64c84414aea579a4ea9b"
+source = "git+https://github.com/fengalin/charge-system?branch=main#031537c1bdf7037ea0b0d74db28d041398d2a888"
 dependencies = [
  "chrono",
  "serde",
