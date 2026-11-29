@@ -468,9 +468,7 @@ impl Display {
                 self.charge_system.plan = plan;
                 self.update_line2 = true;
             }
-            MeterValues(_) => {
-                return;
-            }
+            Metrics(_) => return,
         }
 
         if self.state == DisplayState::ChargeSystem {

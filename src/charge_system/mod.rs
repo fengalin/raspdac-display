@@ -12,10 +12,9 @@ use std::time::{Duration, Instant};
 use crate::display::DisplayCmd;
 
 pub use charge_system_common::{
-    bms::{self, Bms},
-    model::Ts,
+    AppliedChargingPlan, Bms, ChargingPlan, Ts, bms,
     notification::{ChargeStatus, ChargeSystemConnectionState, Notification, UNIX_SOCKET_PATH},
-    plan_model::{self, AppliedChargingPlan, ChargingPlan},
+    plan,
 };
 
 const RECONNECT_TIMEOUT: Duration = Duration::from_secs(5);
@@ -134,7 +133,7 @@ impl ChargeSystemListener {
 
                         // filter which notification we are interested in
                         match &notif {
-                            Notification::MeterValues(_) => continue,
+                            Notification::Metrics(_) => continue,
                             Notification::BmsUpdate { .. } |
                             Notification::Connection { .. } |
                             Notification::Status { .. } |
