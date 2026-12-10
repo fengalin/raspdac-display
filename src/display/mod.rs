@@ -11,8 +11,9 @@ use std::time::{Duration, Instant};
 
 use charge_system_common::bms;
 use chrono::Utc;
-use tokio::sync::{broadcast, mpsc};
+use tokio::sync::mpsc;
 use tokio::time;
+use tokio_util::sync::CancellationToken;
 use tracing::{debug, info, warn};
 
 use crate::charge_system::{
@@ -666,10 +667,10 @@ impl Display {
         }
     }
 
-    pub async fn into_task(mut self, mut stop_rx: broadcast::Receiver<()>) {
+    pub async fn into_task(mut self, token: CancellationToken) {
         tokio::select! {
             biased;
-            _ = stop_rx.recv() => {
+            _ = token.cancelled() => {
                 info!("shutting down due to stop request");
             }
             _ = self.run() => (),

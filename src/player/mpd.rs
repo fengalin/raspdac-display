@@ -5,8 +5,9 @@ use mpd_client::{
     responses::PlayState,
 };
 use tokio::net::UnixStream;
-use tokio::sync::{broadcast, mpsc};
+use tokio::sync::mpsc;
 use tokio::time;
+use tokio_util::sync::CancellationToken;
 use tracing::{debug, error, info, warn};
 
 use std::time::{Duration, Instant};
@@ -215,11 +216,11 @@ impl MpdPlayer {
         self.data.clear();
     }
 
-    pub async fn into_task(mut self, mut stop_rx: broadcast::Receiver<()>) {
+    pub async fn into_task(mut self, token: CancellationToken) {
         loop {
             tokio::select! {
                 biased;
-                _  = stop_rx.recv() => {
+                _  = token.cancelled() => {
                     info!("shutting down due to stop request");
                     break;
                 }
