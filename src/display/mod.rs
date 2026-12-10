@@ -490,79 +490,79 @@ impl Display {
             return;
         }
 
-        use ChargeStatus::*;
-        match &self.charge_system.charge_status {
-            Charging | SuspendedEvse => {
-                if self.update_line1 {
-                    self.update_line1 = false;
+        if self.charge_system.charge_status.shows_soc() {
+            if self.update_line1 {
+                self.update_line1 = false;
 
-                    let soc_str = self.charge_system.bms.current_soc().to_string();
-                    self.oled
-                        .write_line(
-                            LineNb::One,
-                            if self.charge_system.charge_status.is_charging() {
-                                "|>"
-                            } else {
-                                "||"
-                            }
-                            .chars()
-                            .chain(std::iter::repeat_n(
-                                ' ',
-                                6usize.saturating_sub(soc_str.len()),
-                            ))
-                            .chain(soc_str.chars())
-                            .chain(" / ".chars())
-                            .chain(self.charge_system.bms.target_soc_str().chars()),
-                        )
-                        .await;
-                }
-
-                if self.update_line2 {
-                    if self.charge_system.plan.display_duration() {
-                        if let Some(rem) = self
-                            .charge_system
-                            .plan
-                            .remaining(Utc::now(), &self.charge_system.bms)
-                        {
-                            let seconds = rem.duration.num_seconds();
-                            let minutes = seconds / 60;
-                            let secs = seconds % 60;
-                            self.oled
-                                .write_line(
-                                    LineNb::Two,
-                                    format!("{minutes:02}:{secs:02} prévues").chars(),
-                                )
-                                .await;
-
-                            if seconds == 0 {
-                                self.disable_tick();
-                            }
-                        } else {
-                            self.disable_tick();
-                            self.oled
-                                .write_line(LineNb::Two, "durée inconnue".chars())
-                                .await;
-                        };
-                    } else {
-                        self.disable_tick();
-                        self.oled
-                            .write_line(LineNb::Two, self.charge_system.plan.name().chars())
-                            .await;
-                    }
-                }
-            }
-            other => {
-                let symbol = if other.is_error() { '×' } else { '⛶' };
+                let soc_str = self.charge_system.bms.current_soc().to_string();
                 self.oled
                     .write_line(
                         LineNb::One,
-                        std::iter::once(symbol).chain("  Borne VE".chars()),
+                        if self.charge_system.charge_status.is_charging() {
+                            "|>"
+                        } else {
+                            "||"
+                        }
+                        .chars()
+                        .chain(std::iter::repeat_n(
+                            ' ',
+                            6usize.saturating_sub(soc_str.len()),
+                        ))
+                        .chain(soc_str.chars())
+                        .chain(" / ".chars())
+                        .chain(self.charge_system.bms.target_soc_str().chars()),
                     )
                     .await;
-                self.oled
-                    .write_line(LineNb::Two, other.name().chars())
-                    .await;
             }
+
+            if self.update_line2 {
+                if self.charge_system.plan.display_duration() {
+                    if let Some(rem) = self
+                        .charge_system
+                        .plan
+                        .remaining(Utc::now(), &self.charge_system.bms)
+                    {
+                        let seconds = rem.duration.num_seconds();
+                        let minutes = seconds / 60;
+                        let secs = seconds % 60;
+                        self.oled
+                            .write_line(
+                                LineNb::Two,
+                                format!("{minutes:02}:{secs:02} prévues").chars(),
+                            )
+                            .await;
+
+                        if seconds == 0 {
+                            self.disable_tick();
+                        }
+                    } else {
+                        self.disable_tick();
+                        self.oled
+                            .write_line(LineNb::Two, "durée inconnue".chars())
+                            .await;
+                    };
+                } else {
+                    self.disable_tick();
+                    self.oled
+                        .write_line(LineNb::Two, self.charge_system.plan.name().chars())
+                        .await;
+                }
+            }
+        } else {
+            let symbol = if self.charge_system.charge_status.is_error() {
+                '×'
+            } else {
+                '⛶'
+            };
+            self.oled
+                .write_line(
+                    LineNb::One,
+                    std::iter::once(symbol).chain("  Borne VE".chars()),
+                )
+                .await;
+            self.oled
+                .write_line(LineNb::Two, self.charge_system.charge_status.name().chars())
+                .await;
         }
     }
 }
@@ -788,7 +788,7 @@ impl ChargeStatusExt for ChargeStatus {
     fn shows_soc(&self) -> bool {
         matches!(
             self,
-            Self::Charging | Self::SuspendedEvse | Self::SoCTargetReached
+            Self::Preparing | Self::Charging | Self::SuspendedEvse | Self::SoCTargetReached
         )
     }
     fn is_error(&self) -> bool {
