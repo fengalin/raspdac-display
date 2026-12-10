@@ -1,5 +1,6 @@
 use std::ops::ControlFlow;
-use tokio::sync::{broadcast, mpsc};
+use tokio::sync::mpsc;
+use tokio_util::sync::CancellationToken;
 use tracing::{error, info, trace, warn};
 
 use super::{NamedPlayerNotification, PlaybackState, PlayerNotification};
@@ -30,10 +31,10 @@ impl PlayerAggregator {
         }
     }
 
-    pub async fn into_task(mut self, mut stop_rx: broadcast::Receiver<()>) {
+    pub async fn into_task(mut self, token: CancellationToken) {
         tokio::select! {
             biased;
-            _  = stop_rx.recv() => {
+            _  = token.cancelled() => {
                 info!("shutting down due to stop request (aggregator)");
             }
             _ = self.listen() => (),
