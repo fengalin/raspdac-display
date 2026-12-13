@@ -115,7 +115,16 @@ impl ChargeSystem {
         }
 
         match self.charge_status {
-            ChargeStatus::Charging => Some(CHARGING_REFRESH_INTERVAL),
+            ChargeStatus::Charging => match self.plan.plan {
+                ChargingPlan::Deadline { .. } | ChargingPlan::Asap { .. } => {
+                    Some(CHARGING_REFRESH_INTERVAL)
+                }
+                ChargingPlan::Unlimited => None,
+                ChargingPlan::Blocking => {
+                    // unreachable, but make sure not to panic
+                    None
+                }
+            },
             ChargeStatus::SuspendedEvse | ChargeStatus::Error => None,
             _ => Some(IDLE_TICK_TIMEOUT),
         }
@@ -468,6 +477,9 @@ impl Display {
                 self.charge_system.clear_connection_alert();
                 self.charge_system.plan = plan;
                 self.update_line2 = true;
+                // rearm ticks in case the new charging plan set/unset the deadline
+                // e.g. switching from Unlimited to Asap
+                self.set_tick_timeout(self.charge_system.get_tick_timeout());
             }
             Metrics(_) => return,
         }
