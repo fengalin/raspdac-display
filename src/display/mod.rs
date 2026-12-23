@@ -169,7 +169,7 @@ impl Display {
                 data: Default::default(),
             },
             charge_system: ChargeSystem {
-                charge_status: ChargeStatus::Available,
+                charge_status: ChargeStatus::Unknown,
                 bms: Bms::builder(bms::DEFAULT_CAPACITY).build(),
                 plan: AppliedChargingPlan::default(),
                 connection_alert: None,
@@ -790,7 +790,7 @@ impl ChargeStatusExt for ChargeStatus {
             SuspendedEv => "arrêt véhicule",
             StoppedByUser => "arrêt externe",
             Finishing => "VE déconnecté",
-            Unknown => "session inconnue",
+            Unknown => "état inconnu",
             Error => "erreur en charge",
         }
     }
