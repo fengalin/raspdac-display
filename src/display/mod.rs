@@ -125,7 +125,7 @@ impl ChargeSystem {
                     None
                 }
             },
-            ChargeStatus::SuspendedEvse | ChargeStatus::Error => None,
+            ChargeStatus::SuspendedEvse | ChargeStatus::SuspendedEv | ChargeStatus::Error => None,
             _ => Some(IDLE_TICK_TIMEOUT),
         }
     }
@@ -787,7 +787,7 @@ impl ChargeStatusExt for ChargeStatus {
             Charging => "en charge",
             SuspendedEvse => "pause programmée",
             SoCTargetReached => "SoC atteint",
-            SuspendedEv => "arrêt véhicule",
+            SuspendedEv => "pause véhicule",
             StoppedByUser => "arrêt externe",
             Finishing => "VE déconnecté",
             Unknown => "état inconnu",
@@ -801,7 +801,11 @@ impl ChargeStatusExt for ChargeStatus {
     fn shows_soc(&self) -> bool {
         matches!(
             self,
-            Self::Preparing | Self::Charging | Self::SuspendedEvse | Self::SoCTargetReached
+            Self::Preparing
+                | Self::Charging
+                | Self::SuspendedEvse
+                | Self::SuspendedEv
+                | Self::SoCTargetReached
         )
     }
     fn is_error(&self) -> bool {
