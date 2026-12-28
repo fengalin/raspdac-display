@@ -438,19 +438,16 @@ impl Display {
             BmsUpdate { bms, .. } => {
                 self.charge_system.clear_connection_alert();
 
-                if let ChargeStatus::Charging | ChargeStatus::SuspendedEvse =
-                    self.charge_system.charge_status
-                    && !self
+                if self.charge_system.charge_status.shows_soc() {
+                    if !self
                         .charge_system
                         .bms
                         .current_soc()
                         .pratically_equals(bms.current_soc())
-                {
-                    self.update_line1 = self.charge_system.charge_status.shows_soc();
-                }
-
-                if self.charge_system.bms.target_soc() != bms.target_soc() {
-                    self.update_line1 = self.charge_system.charge_status.shows_soc();
+                        || self.charge_system.bms.target_soc() != bms.target_soc()
+                    {
+                        self.update_line1 = true;
+                    }
                 }
 
                 self.charge_system.bms = bms;
